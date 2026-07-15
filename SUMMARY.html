@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Speedrun Final Summary</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px;
+            color: #333;
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+            border-bottom: 1px solid #eaecef;
+            padding-bottom: 0.3em;
+        }
+        .highlight-box {
+            background-color: #f8f9fa;
+            border-left: 4px solid #0366d6;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 0 4px 4px 0;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .stat-card h4 { margin: 0 0 10px 0; font-size: 14px; color: #666; }
+        .stat-card p { margin: 0; font-size: 24px; font-weight: bold; color: #222; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #dfe2e5;
+            padding: 10px 15px;
+            text-align: left;
+        }
+        th { background-color: #f6f8fa; }
+    </style>
+</head>
+<body>
+
+    <h1>LLM Speedrun: Final Architecture & Run Summary</h1>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h4>Final Dev BPB</h4>
+            <p>1.9553</p>
+        </div>
+        <div class="stat-card">
+            <h4>Total Parameters</h4>
+            <p>1,961,088</p>
+        </div>
+        <div class="stat-card">
+            <h4>Vocab Size</h4>
+            <p>816</p>
+        </div>
+    </div>
+
+    <h2>Architecture & Configuration (The "Why")</h2>
+    <div class="highlight-box">
+        <p><strong>The Strategy:</strong> The primary bottleneck of the baseline model was the byte-level tokenizer, which wasted valuable context processing multi-byte Hindi characters. The final architecture introduces a custom Character Tokenizer (expanding the vocab to 816) to efficiently compress these multi-byte characters.</p>
+        <p>To afford this massive embedding layer within the strict 2,000,000 parameter budget, I tied the weights and adopted a <strong>"wide and shallow"</strong> topology. By reducing the depth to 4 layers (down from 6), I freed up enough budget to expand the embedding dimension to 192. This wider dimension ultimately yielded richer token representations, driving the final metric to a highly optimized 1.9553 Dev BPB.</p>
+    </div>
+
+    <h2>Runlog Summary</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Run</th>
+                <th>Hypothesis / Changes</th>
+                <th>BPB</th>
+                <th>Result</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>0: Baseline</strong></td>
+                <td>Evaluated default 4-layer model with byte-vocab and basic Adam optimizer.</td>
+                <td>2.3718</td>
+                <td>Baseline established.</td>
+            </tr>
+            <tr>
+                <td><strong>1: Depth & AdamW</strong></td>
+                <td>Tied weights to afford 6 layers. Upgraded to AdamW + gradient clipping.</td>
+                <td>2.3797</td>
+                <td>Regression. Deep network failed to converge well with a flat learning rate.</td>
+            </tr>
+            <tr>
+                <td><strong>2: LR Schedule</strong></td>
+                <td>Added linear warmup (200 steps) and cosine decay to stabilize training.</td>
+                <td>2.5349</td>
+                <td>Regression. The average learning rate was too low for a 2,000-step budget.</td>
+            </tr>
+            <tr>
+                <td><strong>3: Push Momentum</strong></td>
+                <td>Increased batch size to 16 and peak LR to 1e-3 to push through the schedule.</td>
+                <td>2.0466</td>
+                <td>Massive success. The model successfully converged.</td>
+            </tr>
+            <tr>
+                <td><strong>4: Tokenizer Pivot</strong></td>
+                <td>Implemented custom CharTokenizer. Reduced to 5 layers to fit the 816 vocab.</td>
+                <td>1.9697</td>
+                <td>Success. Hindi character compression drove the score under 2.0.</td>
+            </tr>
+            <tr>
+                <td><strong>5: Wide & Shallow</strong></td>
+                <td>Dropped to 4 layers to afford a wider embedding dimension (192).</td>
+                <td>1.9553</td>
+                <td>Final Success. Perfectly maximized the 2M cap at 1,961,088 parameters.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Human vs. Machine Collaboration</h2>
+    <p>This submission was a highly iterative co-pilot effort, blending high-level strategy with automated code generation:</p>
+    <ul>
+        <li><strong>Human Contribution (Strategic Direction):</strong> Acted as the product manager and lead engineer for the experimentation pipeline. Drawing on the rigorous optimization and trade-off analysis required in an IIT Kharagpur dual-degree engineering curriculum, I directed all strategic pivots. I analyzed the metric regressions from the learning rate decay, identified the need for a higher peak momentum, and made the final architectural calls to sacrifice network depth in favor of tokenizer efficiency and embedding width to perfectly maximize the strict parameter constraints.</li>
+        <li><strong>Machine Contribution (Code Generation):</strong> The AI agent (Gemini) handled script refactoring and execution syntax. It generated the Python boilerplate for the highly optimized <code>CharTokenizer</code>, provided the exact PyTorch syntax to implement the linear warmup and cosine decay scheduler, tracked parameter budgets, and generated this HTML file based on the recorded experiment logs.</li>
+    </ul>
+
+</body>
+</html>
